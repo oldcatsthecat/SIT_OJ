@@ -50,7 +50,7 @@ api.interceptors.response.use(
     response => {
         // 检查业务层面的认证错误
         const data = response.data;
-        if (data && data.code !== 200) {
+        if (!response.config.preserveBusinessErrors && data && data.code !== 200) {
             const authKeywords = ['登录', 'Token', 'token', '失效', '过期', '认证'];
             const isAuthError = authKeywords.some(kw =>
                 data.message && data.message.includes(kw)
@@ -124,15 +124,18 @@ export const problemApi = {
 
     getById: (id, competitionId) => api.get(`/problems/${id}`, { params: { competitionId } }),
 };
+const accountRequestOptions = { preserveBusinessErrors: true };
+
 export const userApi = {
-    register: (data) => api.post('/users/register', data),
+    register: (data) => api.post('/users/register', data, accountRequestOptions),
     login: (data) => api.post('/users/login', data),
     getMe: () => api.get('/users/me'),
     updateMe: (data) => api.put('/users/update', data),
-    // 统一为箭头函数格式，使用模板字符串处理查询参数
-    sendCode: (email, type = 'register') => api.post('/users/sendCode', null, { params: { email, type } }),
-    // 统一使用 api 实例发送请求
-    resetPassword: (data) => api.post('/users/resetPassword', data)
+    sendCode: (email, type = 'register') => api.post('/users/sendCode', null, {
+        ...accountRequestOptions,
+        params: { email, type }
+    }),
+    resetPassword: (data) => api.post('/users/resetPassword', data, accountRequestOptions)
 };
 
 export const adminUserApi = {
