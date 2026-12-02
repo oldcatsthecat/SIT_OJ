@@ -88,12 +88,9 @@ const handleLogin = async () => {
   }
 };
 
-// 发送重置密码验证码
-// 修改后的发送重置验证码逻辑
 const handleSendForgotCode = async () => {
   if (!forgotForm.value.email) return ElMessage.warning("请先输入邮箱");
 
-  // 1. 【核心优化】先启动倒计时，消除卡顿感
   countdown.value = 60;
   const timer = setInterval(() => {
     countdown.value--;
@@ -102,17 +99,19 @@ const handleSendForgotCode = async () => {
     }
   }, 1000);
 
+  const fallbackMessage = "发送失败，请检查邮箱是否正确";
   try {
-    // 2. 后台异步请求发送验证码
-    // 注意：这里的 type 最好对应后端的逻辑，比如 'update' 或 'reset'
-    await userApi.sendCode(forgotForm.value.email, 'update');
-    ElMessage.success("验证码已发送，请检查邮箱");
+    const res = await userApi.sendCode(forgotForm.value.email, 'update');
+    if (res?.code === 200) {
+      ElMessage.success("验证码已发送，请检查邮箱");
+      return;
+    }
+    ElMessage.error(res?.message || fallbackMessage);
   } catch (err) {
-    // 3. 如果请求失败，立即恢复状态
-    clearInterval(timer);
-    countdown.value = 0;
-    ElMessage.error(err.response?.data?.message || "发送失败，请检查邮箱是否正确");
+    ElMessage.error(err.response?.data?.message || fallbackMessage);
   }
+  clearInterval(timer);
+  countdown.value = 0;
 };
 
 // 执行重置密码
